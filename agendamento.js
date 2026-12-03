@@ -756,7 +756,7 @@ if (servicoId) {
             nome: nome,
             telefone: telefone,
 
-            servico: servico: servicoFinal,
+            servico: servicoFinal,
             servicoId: servicoId,
 
             data: data,
