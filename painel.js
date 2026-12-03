@@ -847,6 +847,133 @@ if (formCategoria) {
     });
 }
 
+function adicionarEstiloModalEdicao() {
+    if (document.getElementById("estilo-modal-edicao")) return;
+
+    const estilo = document.createElement("style");
+    estilo.id = "estilo-modal-edicao";
+
+    estilo.textContent = `
+        .modal-edicao {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0,0,0,.78);
+            backdrop-filter: blur(7px);
+            animation: aparecerEdicao .2s ease;
+        }
+
+        .modal-edicao-caixa {
+            width: 100%;
+            max-width: 420px;
+            padding: 28px;
+            border-radius: 18px;
+            background: #171717;
+            border: 1px solid #353535;
+            color: white;
+            box-shadow: 0 20px 70px rgba(0,0,0,.5);
+            animation: subirEdicao .25s ease;
+        }
+
+        .modal-edicao-caixa h2 {
+            margin: 0 0 8px;
+            font-size: 23px;
+        }
+
+        .modal-edicao-caixa p {
+            color: #aaa;
+            font-size: 14px;
+            margin: 0 0 22px;
+        }
+
+        .modal-edicao-caixa label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+            font-size: 13px;
+        }
+
+        .modal-edicao-caixa input,
+        .modal-edicao-caixa select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px;
+            border: 1px solid #414141;
+            border-radius: 10px;
+            background: #222;
+            color: white;
+            outline: none;
+            font-size: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-edicao-caixa input:focus,
+        .modal-edicao-caixa select:focus {
+            border-color: #a855f7;
+        }
+
+        .modal-edicao-acoes {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-edicao-acoes button {
+            flex: 1;
+            padding: 13px 10px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-edicao-cancelar {
+            background: #303030;
+            color: white;
+        }
+
+        .modal-edicao-salvar {
+            background: #9333ea;
+            color: white;
+        }
+
+        .modal-edicao-salvar:hover {
+            background: #a855f7;
+        }
+
+        @keyframes aparecerEdicao {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes subirEdicao {
+            from {
+                opacity: 0;
+                transform: translateY(15px) scale(.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .modal-edicao-caixa {
+                padding: 22px;
+            }
+
+            .modal-edicao-acoes {
+                flex-direction: column-reverse;
+            }
+        }
+    `;
+
+    document.head.appendChild(estilo);
+}
+
 
 // =========================================================
 // EDITAR CATEGORIA
@@ -857,60 +984,92 @@ async function editarCategoriaServico(categoriaId) {
 
     if (!categoria) return;
 
-    const novoNome = prompt(
-        "Novo nome da categoria:",
-        categoria.nome || ""
-    );
+    const overlay = document.createElement("div");
+    overlay.className = "modal-edicao";
 
-    if (novoNome === null) return;
+    overlay.innerHTML = `
+        <div class="modal-edicao-caixa">
+            <h2>Editar categoria</h2>
+            <p>Altere o nome da categoria abaixo.</p>
 
-    const nome = novoNome.trim();
+            <label>Nome da categoria</label>
+            <input
+                type="text"
+                class="campo-nome-edicao"
+                maxlength="50"
+                value="${escaparHTML(categoria.nome || "")}"
+            >
 
-    if (!nome) {
-        mostrarMensagemServicos(
-            "O nome não pode ficar vazio.",
-            true
-        );
+            <div class="modal-edicao-acoes">
+                <button class="modal-edicao-cancelar" type="button">
+                    Cancelar
+                </button>
 
-        return;
-    }
+                <button class="modal-edicao-salvar" type="button">
+                    Salvar alterações
+                </button>
+            </div>
+        </div>
+    `;
 
-    const duplicada = Object.entries(categoriasServicos).some(
-        ([id, item]) =>
-            id !== categoriaId &&
-            String(item?.nome || "")
-                .trim()
-                .toLocaleLowerCase("pt-BR") ===
-            nome.toLocaleLowerCase("pt-BR")
-    );
+    adicionarEstiloModalEdicao();
 
-    if (duplicada) {
-        mostrarMensagemServicos(
-            "Já existe uma categoria com esse nome.",
-            true
-        );
+    document.body.appendChild(overlay);
 
-        return;
-    }
+    const campo = overlay.querySelector(".campo-nome-edicao");
+    campo.focus();
+    campo.select();
 
-    try {
-        await update(
-            ref(db, `${caminhoCategorias()}/${categoriaId}`),
-            { nome }
-        );
+    overlay.querySelector(".modal-edicao-cancelar")
+        .onclick = () => overlay.remove();
 
-        mostrarMensagemServicos("Categoria atualizada.");
+    overlay.querySelector(".modal-edicao-salvar")
+        .onclick = async () => {
+            const nome = campo.value.trim();
 
-        await carregarServicos();
+            if (!nome) {
+                mostrarMensagemServicos(
+                    "Informe o nome da categoria.",
+                    true
+                );
+                return;
+            }
 
-    } catch (erro) {
-        console.error("Erro ao editar categoria:", erro);
+            const duplicada = Object.entries(categoriasServicos).some(
+                ([id, item]) =>
+                    id !== categoriaId &&
+                    String(item?.nome || "").trim().toLowerCase() ===
+                    nome.toLowerCase()
+            );
 
-        mostrarMensagemServicos(
-            "Não foi possível editar a categoria.",
-            true
-        );
-    }
+            if (duplicada) {
+                mostrarMensagemServicos(
+                    "Já existe uma categoria com esse nome.",
+                    true
+                );
+                return;
+            }
+
+            try {
+                await update(
+                    ref(db, `${caminhoCategorias()}/${categoriaId}`),
+                    { nome }
+                );
+
+                overlay.remove();
+
+                mostrarMensagemServicos("Categoria atualizada.");
+                await carregarServicos();
+
+            } catch (erro) {
+                console.error("Erro ao editar categoria:", erro);
+
+                mostrarMensagemServicos(
+                    "Não foi possível editar a categoria.",
+                    true
+                );
+            }
+        };
 }
 
 
@@ -1042,69 +1201,113 @@ async function editarItemServico(servicoId) {
 
     if (!servico) return;
 
-    const novoNome = prompt(
-        "Nome do serviço:",
-        servico.nome || ""
-    );
+    const overlay = document.createElement("div");
+    overlay.className = "modal-edicao";
 
-    if (novoNome === null) return;
+    overlay.innerHTML = `
+        <div class="modal-edicao-caixa">
+            <h2>Editar serviço</h2>
+            <p>Altere as informações do serviço.</p>
 
-    const nome = novoNome.trim();
+            <label>Nome do serviço</label>
+            <input type="text" class="campo-nome-edicao" maxlength="50">
 
-    if (!nome) {
-        mostrarMensagemServicos(
-            "O nome não pode ficar vazio.",
-            true
-        );
+            <label>Preço (R$)</label>
+            <input type="number" class="campo-preco-edicao"
+                min="0" max="99999" step="0.01">
 
-        return;
-    }
+            <label>Categoria</label>
+            <select class="campo-categoria-edicao"></select>
 
-    const precoAtual = Number(servico.preco || 0);
+            <div class="modal-edicao-acoes">
+                <button class="modal-edicao-cancelar" type="button">
+                    Cancelar
+                </button>
+                <button class="modal-edicao-salvar" type="button">
+                    Salvar alterações
+                </button>
+            </div>
+        </div>
+    `;
 
-    const novoPrecoTexto = prompt(
-        "Preço do serviço (use ponto para centavos, se necessário):",
-        String(precoAtual)
-    );
+    adicionarEstiloModalEdicao();
 
-    if (novoPrecoTexto === null) return;
+    document.body.appendChild(overlay);
 
-    const preco = Number(novoPrecoTexto);
+    const campoNome = overlay.querySelector(".campo-nome-edicao");
+    const campoPreco = overlay.querySelector(".campo-preco-edicao");
+    const campoCategoria = overlay.querySelector(".campo-categoria-edicao");
 
-    if (
-        !Number.isFinite(preco) ||
-        preco < 0 ||
-        preco > 99999
-    ) {
-        mostrarMensagemServicos(
-            "Informe um preço válido.",
-            true
-        );
+    campoNome.value = servico.nome || "";
+    campoPreco.value = servico.preco ?? "";
 
-        return;
-    }
+    Object.entries(categoriasServicos)
+        .sort((a, b) =>
+            String(a[1]?.nome || "").localeCompare(
+                String(b[1]?.nome || ""),
+                "pt-BR"
+            )
+        )
+        .forEach(([id, categoria]) => {
+            const opcao = document.createElement("option");
+            opcao.value = id;
+            opcao.textContent = categoria.nome || "Sem nome";
+            campoCategoria.appendChild(opcao);
+        });
 
-    try {
-        await update(
-            ref(db, `${caminhoItensServicos()}/${servicoId}`),
-            {
-                nome,
-                preco
-            }
-        );
+    campoCategoria.value = servico.categoriaId || "";
 
-        mostrarMensagemServicos("Serviço atualizado.");
+    campoNome.focus();
+    campoNome.select();
 
-        await carregarServicos();
+    overlay.querySelector(".modal-edicao-cancelar").onclick = () => {
+        overlay.remove();
+    };
 
-    } catch (erro) {
-        console.error("Erro ao editar serviço:", erro);
+    overlay.querySelector(".modal-edicao-salvar").onclick = async () => {
+        const nome = campoNome.value.trim();
+        const preco = Number(campoPreco.value);
+        const categoriaId = campoCategoria.value;
 
-        mostrarMensagemServicos(
-            "Não foi possível editar o serviço.",
-            true
-        );
-    }
+        if (!nome) {
+            mostrarMensagemServicos("Informe o nome do serviço.", true);
+            return;
+        }
+
+        if (
+            campoPreco.value.trim() === "" ||
+            !Number.isFinite(preco) ||
+            preco < 0 ||
+            preco > 99999
+        ) {
+            mostrarMensagemServicos("Informe um preço válido.", true);
+            return;
+        }
+
+        if (!categoriasServicos[categoriaId]) {
+            mostrarMensagemServicos("Selecione uma categoria válida.", true);
+            return;
+        }
+
+        try {
+            await update(
+                ref(db, `${caminhoItensServicos()}/${servicoId}`),
+                { nome, preco, categoriaId }
+            );
+
+            overlay.remove();
+
+            mostrarMensagemServicos("Serviço atualizado.");
+            await carregarServicos();
+
+        } catch (erro) {
+            console.error("Erro ao editar serviço:", erro);
+            mostrarMensagemServicos(
+                "Não foi possível editar o serviço.",
+                true
+            );
+        }
+    };
 }
 
 
