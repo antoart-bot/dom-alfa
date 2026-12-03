@@ -535,7 +535,7 @@ if (selectServicos) {
             itens.forEach(servico => {
                 const option = document.createElement("option");
 
-                option.value = servico.valor || servico.id || servico.nome;
+                option.value = servico.id || servico.nome;
                 option.textContent =
                     `${servico.nome} — ` +
                     Number(servico.preco || 0).toLocaleString("pt-BR", {

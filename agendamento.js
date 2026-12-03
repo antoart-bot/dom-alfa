@@ -160,7 +160,7 @@ function formatarData(data) {
 
 function mostrarConfirmacao({
     nome,
-    servico,
+    servico: servicoFinal,
     data,
     horario
 }) {
@@ -283,7 +283,7 @@ function mostrarConfirmacao({
 function mostrarSucesso({
     nome,
     telefone,
-    servico,
+    servico: servicoFinal,
     data,
     horario
 }) {
@@ -522,7 +522,8 @@ confirmar.addEventListener("click", async () => {
     const opcaoServico =
         selectServico.selectedOptions[0];
 
-    const servicoId = selectServico.value;
+        const servicoId = selectServico.value;
+
 
     const servico =
         opcaoServico?.dataset.nomeServico ||
@@ -550,17 +551,39 @@ confirmar.addEventListener("click", async () => {
     }
 
     const horario = horarioSelecionado;
+let servicoFinal = servico;
+
+if (servicoId) {
+    const servicoRef = ref(
+        db,
+        `${CAMINHO_BARBEIRO}/servicos/itens/${servicoId}`
+    );
+
+    const servicoSnapshot = await get(servicoRef);
+
+    if (servicoSnapshot.exists()) {
+        const servicoBanco = servicoSnapshot.val();
+
+        if (!servicoBanco.nome) {
+            mensagem.textContent = "Serviço inválido.";
+            return;
+        }
+
+        servicoFinal = servicoBanco.nome;
+    }
+}
+    
 
     // ========================================
     // CONFIRMAÇÃO DO CLIENTE
     // ========================================
 
     const usuarioConfirmou = await mostrarConfirmacao({
-        nome,
-        servico,
-        data,
-        horario
-    });
+    nome,
+    servico: servicoFinal,
+    data,
+    horario
+        });
 
     if (!usuarioConfirmou) {
 
@@ -733,7 +756,7 @@ confirmar.addEventListener("click", async () => {
             nome: nome,
             telefone: telefone,
 
-            servico: servico,
+            servico: servico: servicoFinal,
             servicoId: servicoId,
 
             data: data,
@@ -764,7 +787,7 @@ confirmar.addEventListener("click", async () => {
         mostrarSucesso({
             nome,
             telefone,
-            servico,
+            servico: servicoFinal,
             data,
             horario
         });
