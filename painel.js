@@ -1022,6 +1022,21 @@ async function editarCategoriaServico(categoriaId) {
 
     overlay.querySelector(".modal-edicao-cancelar")
         .onclick = () => overlay.remove();
+        
+        overlay.addEventListener("click", (evento) => {
+    if (evento.target === overlay) {
+        overlay.remove();
+    }
+});
+
+const fecharComEsc = (evento) => {
+    if (evento.key === "Escape") {
+        overlay.remove();
+        document.removeEventListener("keydown", fecharComEsc);
+    }
+};
+
+document.addEventListener("keydown", fecharComEsc);
 
     overlay.querySelector(".modal-edicao-salvar")
         .onclick = async () => {
@@ -1263,6 +1278,21 @@ async function editarItemServico(servicoId) {
     overlay.querySelector(".modal-edicao-cancelar").onclick = () => {
         overlay.remove();
     };
+
+    overlay.addEventListener("click", (evento) => {
+    if (evento.target === overlay) {
+        overlay.remove();
+    }
+});
+
+const fecharComEsc = (evento) => {
+    if (evento.key === "Escape") {
+        overlay.remove();
+        document.removeEventListener("keydown", fecharComEsc);
+    }
+};
+
+document.addEventListener("keydown", fecharComEsc);
 
     overlay.querySelector(".modal-edicao-salvar").onclick = async () => {
         const nome = campoNome.value.trim();
