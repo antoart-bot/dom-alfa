@@ -160,7 +160,7 @@ function formatarData(data) {
 
 function mostrarConfirmacao({
     nome,
-    servico: servicoFinal,
+    servico,
     data,
     horario
 }) {
@@ -283,7 +283,7 @@ function mostrarConfirmacao({
 function mostrarSucesso({
     nome,
     telefone,
-    servico: servicoFinal,
+    servico,
     data,
     horario
 }) {
